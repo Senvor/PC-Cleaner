@@ -75,7 +75,3 @@ The `.bat` is a small launcher: it asks for admin rights, then runs the PowerShe
 ## License
 
 [MIT](LICENSE). Use it, change it, share it.
-
-<div align="center">
-Made by <a href="https://github.com/Senvor">Senvor</a>
-</div>
