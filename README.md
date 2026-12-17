@@ -16,10 +16,10 @@ Clears out temp files, then finds the big folders that apps leave behind after y
 
 PC Cleaner is a single `.bat` file for Windows 10 and 11. No installer, no account, nothing running in the background. It does two things:
 
-- **Temp files**: empties your Temp folder, `C:\Windows\Temp`, crash dumps and the DirectX shader cache.
-- **Leftover app folders**: scans `AppData`, `ProgramData` and `Program Files` for folders over 50 MB that don't match anything still installed, and lets **you** pick which ones go.
+- **Temp files**: empties your Temp folder, `C:\Windows\Temp`, crash dumps and the DirectX shader cache. On every other drive (`D:`, `E:`...) it empties `\Temp` and `\tmp` and offers to empty that drive's Recycle Bin.
+- **Leftover app folders**: scans `AppData`, `ProgramData` and `Program Files` on every drive for folders over 50 MB that don't match anything still installed, and lets **you** pick which ones go.
 
-At the end it tells you how much space you got back on `C:`.
+At the end it tells you how much space you got back on each drive, and in total.
 
 ## Why I Built It
 
