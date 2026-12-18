@@ -22,193 +22,401 @@
 <meta name="twitter:title" content="Purge - free up space on Windows in one double-click">
 <meta name="twitter:description" content="One free .bat file. Clears temp files on every drive and finds leftovers of apps you uninstalled.">
 <meta name="twitter:image" content="https://purge.senvor.dev/img/og.jpg">
-<meta name="theme-color" content="#121212">
+<meta name="theme-color" content="#F6F8F7">
+<link rel="preload" href="fonts/InstrumentSans-600.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:"Space Grotesk";src:url(fonts/SpaceGrotesk-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
-@font-face{font-family:"Space Grotesk";src:url(fonts/SpaceGrotesk-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
-@font-face{font-family:"JetBrains Mono";src:url(fonts/JetBrainsMono-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
-:root{--bg:#121212;--panel:#1b1b1b;--card:#242424;--line:#333;--fg:#ededed;--dim:#a3a3a3;--accent:#ff6a1a;--accent2:#ffb020}
+@font-face{font-family:"Instrument Sans";src:url(fonts/InstrumentSans-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(fonts/InstrumentSans-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(fonts/InstrumentSans-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url(fonts/IBMPlexMono-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url(fonts/IBMPlexMono-500.woff2) format("woff2");font-weight:500;font-display:swap}
+:root{
+  --bg:#F6F8F7;--surface:#FFFFFF;--tint:#EEF4F1;--ink:#0E1B17;--muted:#4A5A55;--soft:#6B7A75;--line:#DCE5E1;
+  --mint:#12B886;--mint-deep:#0A7C5C;--mint-wash:#E6F7F0;--mint-ink:#08281D;
+  --warn:#B4400A;--warn-wash:#FFF4EC;--warn-dot:#F08C3A;
+  --sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --r:14px
+}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
-body{background:var(--bg);color:var(--fg);font:500 17px/1.6 "Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(900px 500px at 75% -10%,rgba(255,106,26,.17),transparent 60%),radial-gradient(700px 400px at 0% 30%,rgba(255,176,32,.06),transparent 60%)}
-a{color:var(--accent);text-decoration:none}
-a:hover{text-decoration:underline}
-a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent2);outline-offset:3px}
-.skip{position:absolute;left:12px;top:-60px;background:var(--accent);color:#0c0a09;padding:8px 14px;font-weight:700;z-index:10}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:var(--mint-deep);text-underline-offset:3px}
+a:hover{color:var(--ink)}
+:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-radius:6px}
+code,.mono{font-family:var(--mono);font-size:.88em;overflow-wrap:anywhere}
+p code,li code,dd code{background:var(--tint);padding:1px 6px;border-radius:5px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;z-index:10}
 .skip:focus{top:12px}
-.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
-code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em;overflow-wrap:anywhere}
-nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px;color:var(--fg)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+
+/* nav */
+.top{position:sticky;top:0;z-index:5;background:rgba(246,248,247,.86);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid transparent}
+.top.scrolled{border-bottom-color:var(--line)}
+nav{display:flex;align-items:center;justify-content:space-between;height:68px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
 .brand img{width:30px;height:30px}
-.brand:hover{text-decoration:none}
-nav .links{display:flex;gap:24px;font-size:15px}
-nav .links a{color:var(--dim)}
-nav .links a:hover{color:var(--fg);text-decoration:none}
-.hero{padding:56px 0 40px;text-align:center}
-.tag{display:inline-block;font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--accent);border:1px solid rgba(255,106,26,.4);padding:4px 12px;margin-bottom:22px;letter-spacing:.04em}
-h1{font-size:clamp(38px,6vw,64px);line-height:1.05;font-weight:700;letter-spacing:-.02em;max-width:820px;margin:0 auto}
-h1 span{background:linear-gradient(90deg,var(--accent2),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
-.lead{color:var(--dim);font-size:19px;max-width:640px;margin:20px auto 34px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--accent);color:#0c0a09;font:700 17px/1.2 "Space Grotesk",system-ui,sans-serif;padding:15px 26px;border:0;cursor:pointer;transition:background .15s,transform .15s}
-.btn:hover{background:#ff8a3d;text-decoration:none;transform:translateY(-1px)}
-.btn.ghost{background:var(--card);color:var(--fg);border:1px solid var(--line)}
-.btn.ghost:hover{background:#2e2e2e}
+nav ul{display:flex;gap:6px;list-style:none;align-items:center}
+nav ul a{display:block;color:var(--muted);text-decoration:none;font-size:15px;font-weight:600;padding:8px 12px;border-radius:999px}
+nav ul a:hover{background:var(--surface);color:var(--ink)}
+nav ul a.pill{background:var(--ink);color:#fff;padding:8px 16px}
+nav ul a.pill:hover{background:#22342e}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;font:600 17px/1.2 var(--sans);padding:15px 24px;border-radius:999px;text-decoration:none;cursor:pointer;border:1px solid transparent;transition:transform .15s,background .15s,box-shadow .15s}
 .btn svg{width:18px;height:18px;flex:none}
-.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.sub{color:var(--dim);font-size:14px;margin-top:14px}
-.sub a{color:var(--dim);text-decoration:underline}
-.shot{margin:54px auto 0;max-width:900px;border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px rgba(255,106,26,.08),0 -1px 40px rgba(255,106,26,.12)}
-.shot a,.shot img{display:block;width:100%;height:auto}
-.cap{color:var(--dim);font-size:13.5px;margin-top:14px}
-section{padding:80px 0 10px;scroll-margin-top:10px}
-h2{font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.01em;margin-bottom:10px}
-.kicker{font-family:"JetBrains Mono",monospace;color:var(--accent);font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
-.intro{color:var(--dim);max-width:660px;margin-bottom:34px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.card{background:var(--panel);border:1px solid var(--line);padding:22px;min-width:0}
-.card h3{font-size:18px;line-height:1.3;margin-bottom:6px}
-.card p{color:var(--dim);font-size:15px;line-height:1.55}
-.card .ic{font-family:"JetBrains Mono",monospace;color:var(--accent);font-size:14px;margin-bottom:12px;display:block}
-.steps{list-style:none;counter-reset:s;display:grid;gap:12px;max-width:820px}
-.steps li{counter-increment:s;background:var(--panel);border:1px solid var(--line);padding:18px 22px 18px 72px;position:relative;color:var(--dim);font-size:16px}
-.steps li:before{content:counter(s,decimal-leading-zero);position:absolute;left:22px;top:18px;font-family:"JetBrains Mono",monospace;color:var(--accent);font-size:15px}
-.steps li b{color:var(--fg)}
-.note{background:var(--panel);border-left:3px solid var(--accent);padding:16px 20px;margin-top:18px;color:var(--dim);font-size:15px;max-width:820px}
-.note b{color:var(--fg)}
-.os{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center;background:var(--panel);border:1px solid var(--line);padding:36px}
-.os p{color:var(--dim);margin-bottom:20px}
-.term{background:#0c0c0c;border:1px solid var(--line);padding:18px;font-family:"JetBrains Mono",monospace;font-size:13.5px;color:var(--dim);line-height:1.8;overflow-x:auto;min-width:0}
-.term .c{color:var(--accent)}
-.term div+div{margin-top:12px}
-.term .c{display:block}
-.term .k{color:var(--dim);font-size:13px}
-.spec{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-.spec .card b{display:block;font-size:22px;margin-bottom:2px}
-details{background:var(--panel);border:1px solid var(--line);padding:16px 20px;margin-bottom:10px}
-summary{cursor:pointer;font-weight:700;list-style:none;padding-right:24px;position:relative}
+.btn.go{background:var(--mint);color:var(--mint-ink);box-shadow:0 10px 24px -10px rgba(18,184,134,.7)}
+.btn.go:hover{background:#20c997;color:var(--mint-ink);transform:translateY(-1px)}
+.btn.line{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn.line:hover{border-color:#b9c8c2;color:var(--ink)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:56px;align-items:center;padding:64px 0 72px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--mint-deep);background:var(--mint-wash);padding:6px 12px 6px 10px;border-radius:999px;margin-bottom:22px}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgba(18,184,134,.18)}
+h1{font-size:clamp(40px,5.4vw,68px);line-height:1.02;font-weight:700;letter-spacing:-.035em}
+h1 em{font-style:normal;color:var(--mint-deep);position:relative;white-space:nowrap}
+h1 em:after{content:"";position:absolute;left:0;right:0;bottom:.04em;height:.14em;background:var(--mint);opacity:.28;border-radius:4px}
+.lead{color:var(--muted);font-size:19px;max-width:520px;margin:22px 0 30px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:22px;list-style:none;color:var(--muted);font-size:14.5px}
+.facts li{display:flex;align-items:center;gap:7px}
+.facts svg{width:16px;height:16px;color:var(--mint-deep)}
+
+/* terminal */
+.term{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 0 #fff inset,0 40px 80px -40px rgba(14,27,23,.28),0 12px 28px -18px rgba(14,27,23,.2);overflow:hidden;min-width:0}
+.term-bar{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:linear-gradient(#fff,#F9FBFA)}
+.dots{display:flex;gap:6px}
+.dots span{width:11px;height:11px;border-radius:50%;background:#DCE5E1}
+.term-title{font:500 13px var(--mono);color:var(--soft);flex:1;text-align:center;margin-right:50px}
+.term-body{font:400 13.5px/1.75 var(--mono);color:#2B3A35;padding:18px 20px;height:400px;overflow:hidden;white-space:pre-wrap;word-break:break-word;position:relative}
+.term-body .ln{display:block;min-height:1.75em}
+.t-step{color:var(--mint-deep);font-weight:500}
+.t-dim{color:var(--soft)}
+.t-warn{color:var(--warn)}
+.t-ok{color:var(--mint-deep)}
+.t-in{color:var(--ink);font-weight:500;background:var(--mint-wash);padding:0 4px;border-radius:3px}
+.t-done{display:block;margin-top:8px;padding:12px 14px;border-radius:10px;background:var(--mint-wash);color:var(--mint-ink);font-weight:500;font-size:15px}
+.t-done b{font-weight:500;color:var(--mint-deep)}
+.caret{display:inline-block;width:8px;height:1.1em;vertical-align:-3px;background:var(--mint);margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.term-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--soft);background:#FBFCFC}
+.term-foot button{font:600 13px var(--sans);color:var(--mint-deep);background:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer}
+.term-foot button:hover{border-color:var(--mint);color:var(--ink)}
+
+/* drive strip */
+.drives{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:30px 34px;display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:48px;align-items:center}
+.drives h2{font-size:24px;line-height:1.2;letter-spacing:-.02em}
+.drives p{color:var(--muted);font-size:15px;margin-top:8px}
+.bars{display:grid;gap:16px;list-style:none}
+.bar-row{display:grid;grid-template-columns:44px minmax(0,1fr) 112px;gap:14px;align-items:center}
+.bar-row .dl{font:500 15px var(--mono)}
+.track{height:16px;border-radius:999px;background:var(--tint);overflow:hidden;display:flex}
+.used{background:#C9D5D0;height:100%;transition:width 1.4s cubic-bezier(.2,.7,.2,1)}
+.freed{height:100%;min-width:0;background:repeating-linear-gradient(-45deg,var(--mint) 0 6px,#3FCB9E 6px 12px);transition:width 1.4s cubic-bezier(.2,.7,.2,1)}
+.bar-row .amt{font-size:14px;color:var(--muted);text-align:right}
+.bar-row .amt b{color:var(--mint-deep);font-weight:600}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--soft);margin-top:4px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:4px;background:#C9D5D0}
+.legend i.f{background:var(--mint)}
+.legend i.e{background:var(--tint);border:1px solid var(--line)}
+
+/* sections */
+section{padding:110px 0 0;scroll-margin-top:70px}
+.head{max-width:680px;margin-bottom:40px}
+h2{font-size:clamp(30px,3.6vw,44px);line-height:1.08;font-weight:700;letter-spacing:-.03em}
+.head p{color:var(--muted);font-size:18px;margin-top:14px}
+
+/* checklist */
+.lists{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:26px 24px}
+.list h3{display:flex;align-items:center;gap:10px;font-size:18px;margin-bottom:4px}
+.list .sub{color:var(--muted);font-size:14.5px;margin-bottom:16px}
+.list ul{list-style:none;display:grid;gap:12px}
+.list li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;font-size:15.5px;line-height:1.5}
+.ico{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;margin-top:1px}
+.ico svg{width:12px;height:12px}
+.ico.ok{background:var(--mint-wash);color:var(--mint-deep)}
+.ico.ask{background:var(--warn-wash);color:var(--warn)}
+.ico.no{background:var(--tint);color:var(--muted)}
+h3 .ico{width:28px;height:28px}
+h3 .ico svg{width:14px;height:14px}
+.list.ask{border-color:#F4D9C5}
+.list li b{font-weight:600}
+
+/* timeline */
+.how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:64px;align-items:start}
+.how .head{position:sticky;top:110px}
+.tip{margin-top:24px;background:var(--warn-wash);border:1px solid #F4D9C5;border-radius:var(--r);padding:16px 18px;font-size:15px;color:#5A2A0C}
+.tip b{color:var(--warn)}
+.timeline{list-style:none;counter-reset:s;position:relative}
+.timeline:before{content:"";position:absolute;left:21px;top:22px;bottom:22px;width:2px;background:linear-gradient(var(--mint),var(--line))}
+.timeline li{counter-increment:s;position:relative;padding:0 0 34px 68px}
+.timeline li:last-child{padding-bottom:0}
+.timeline li:before{content:counter(s);position:absolute;left:0;top:0;width:44px;height:44px;border-radius:50%;background:var(--surface);border:2px solid var(--mint);color:var(--mint-deep);font:600 17px/40px var(--sans);text-align:center}
+.timeline h3{font-size:19px;line-height:1.3;padding-top:8px;margin-bottom:4px}
+.timeline p{color:var(--muted);font-size:16px}
+kbd{font:500 .82em var(--mono);background:var(--surface);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:var(--ink)}
+
+/* hood */
+.hood{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.hood>div{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:30px}
+.hood h3{font-size:22px;letter-spacing:-.02em;margin-bottom:8px}
+.hood p{color:var(--muted);margin-bottom:18px}
+.stack{list-style:none;font-family:var(--mono);font-size:14px;border-top:1px dashed var(--line)}
+.stack li{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px dashed var(--line)}
+.stack li span{color:var(--muted);text-align:right;font-family:var(--sans);font-size:14.5px}
+dl.req{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+dl.req div{background:var(--bg);border-radius:12px;padding:16px}
+dl.req dt{font-size:13px;color:var(--soft);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+dl.req dd{font-size:20px;font-weight:700;letter-spacing:-.01em;margin-top:2px}
+dl.req dd small{display:block;font-size:14px;font-weight:400;color:var(--muted);letter-spacing:0}
+
+/* faq */
+.faq-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:64px;align-items:start}
+.faq-wrap .head{position:sticky;top:110px}
+.faq{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:6px 26px}
+details{border-bottom:1px solid var(--line)}
+details:last-child{border-bottom:0}
+summary{cursor:pointer;list-style:none;font-weight:600;font-size:17.5px;padding:20px 40px 20px 0;position:relative}
 summary::-webkit-details-marker{display:none}
-summary:after{content:"+";position:absolute;right:0;top:0;color:var(--accent);font-family:"JetBrains Mono",monospace}
-details[open] summary:after{content:"-"}
-details p{color:var(--dim);margin-top:10px;font-size:15.5px}
-footer{margin-top:90px;border-top:1px solid var(--line);padding:30px 0 50px;color:var(--dim);font-size:14px}
-footer .row{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-footer a{color:var(--dim);text-decoration:underline}
-@media (max-width:820px){.grid,.spec{grid-template-columns:1fr 1fr}.os{grid-template-columns:1fr;padding:24px}nav .links a:not(.gh){display:none}}
-@media (max-width:540px){.grid,.spec{grid-template-columns:1fr}body{font-size:16px}h2{font-size:28px}.lead{font-size:17px}.hero{padding-top:36px}.cta .btn{width:100%}.steps li{padding:16px 18px 16px 58px}.steps li:before{left:18px;top:16px}section{padding-top:64px}}
+summary:after{content:"";position:absolute;right:4px;top:50%;width:10px;height:10px;margin-top:-8px;border-right:2px solid var(--mint-deep);border-bottom:2px solid var(--mint-deep);transform:rotate(45deg);transition:transform .2s}
+details[open] summary:after{transform:rotate(-135deg);margin-top:-2px}
+summary:hover{color:var(--mint-deep)}
+details p{color:var(--muted);padding:0 0 22px;max-width:700px}
+
+/* closer + footer */
+.closer{margin-top:110px;text-align:center;background:radial-gradient(600px 220px at 50% 0%,rgba(18,184,134,.16),transparent 70%),var(--surface);border:1px solid var(--line);border-radius:26px;padding:64px 28px}
+.closer h2{max-width:640px;margin:0 auto}
+.closer p{color:var(--muted);margin:14px auto 28px;max-width:600px}
+.closer .cta{justify-content:center}
+footer{padding:40px 0 48px;color:var(--muted);font-size:14.5px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+footer ul{display:flex;gap:6px 22px;flex-wrap:wrap;list-style:none}
+footer a{color:var(--muted)}
+footer a:hover{color:var(--mint-deep)}
+footer .brand{font-size:16px}
+footer .brand img{width:22px;height:22px}
+
+@media (max-width:980px){
+  .hero{grid-template-columns:1fr;gap:40px;padding-top:44px}
+  .lists{grid-template-columns:1fr 1fr}.lists .list:last-child{grid-column:1/-1}
+  .how,.faq-wrap{grid-template-columns:1fr;gap:10px}.how .head,.faq-wrap .head{position:static}
+  .drives{grid-template-columns:1fr;gap:22px}
+}
+@media (max-width:720px){
+  nav ul li:not(:last-child){display:none}
+  .hood{grid-template-columns:1fr}
+  .lists{grid-template-columns:1fr}
+}
+@media (max-width:540px){
+  .wrap{padding:0 18px}
+  body{font-size:16px}
+  .lead{font-size:17.5px}
+  .cta .btn{width:100%}
+  .term-body{height:380px;font-size:12px;padding:14px}
+  .term-title{margin-right:0}
+  .drives{padding:24px 20px}
+  .bar-row{grid-template-columns:34px minmax(0,1fr);gap:6px 10px}
+  .bar-row .amt{grid-column:2;text-align:left}
+  section{padding-top:80px}
+  .timeline li{padding-left:58px}
+  .timeline li:before{width:40px;height:40px;line-height:36px}
+  .timeline:before{left:19px}
+  .faq{padding:4px 18px}
+  .hood>div{padding:22px}
+  .stack li{flex-direction:column;gap:2px}.stack li span{text-align:left}
+  .closer{padding:48px 20px;margin-top:80px}
+  footer{flex-direction:column;align-items:flex-start}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*:before,*:after{transition:none!important;animation:none!important}
+}
+.after .freed{min-width:6px}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="wrap">
-  <nav aria-label="Main">
-    <a class="brand" href="#top"><img src="img/logo.svg" alt="" width="30" height="30">Purge</a>
-    <div class="links">
-      <a href="#cleans">What it cleans</a>
-      <a href="#how">How to use</a>
-      <a href="#faq">FAQ</a>
-      <a class="gh" href="https://github.com/Senvor/Purge">GitHub</a>
-    </div>
-  </nav>
+<div class="top" id="topbar">
+  <div class="wrap">
+    <nav aria-label="Main">
+      <a class="brand" href="#main"><img src="img/logo.svg" alt="" width="30" height="30">Purge</a>
+      <ul>
+        <li><a href="#cleans">What it cleans</a></li>
+        <li><a href="#how">How to use</a></li>
+        <li><a href="#faq">Safety</a></li>
+        <li><a class="pill" href="https://github.com/Senvor/Purge">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</div>
 
-  <main id="main">
-  <header class="hero" id="top">
-    <div class="tag">FREE &middot; OPEN SOURCE &middot; WINDOWS 10 &amp; 11</div>
-    <h1>Free up space on Windows <span>in one double-click.</span></h1>
-    <p class="lead">Purge is a single <code>.bat</code> file. It clears temp files on every drive, then finds the big folders that apps leave behind after you uninstall them, and lets you pick which ones go to the Recycle Bin.</p>
-    <div class="cta">
-      <a class="btn" id="dl" href="https://github.com/Senvor/Purge/raw/main/Purge.bat" download="Purge.bat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download Purge.bat</a>
-      <a class="btn ghost" href="https://github.com/Senvor/Purge/blob/main/Purge.bat">Read the code first</a>
+<main id="main" class="wrap">
+  <header class="hero">
+    <div>
+      <span class="eyebrow"><i aria-hidden="true"></i>Free &amp; open source for Windows 10 and 11</span>
+      <h1>Free up space on Windows in <em>one double-click.</em></h1>
+      <p class="lead">Purge is a single <code>.bat</code> file. It clears temp files on every drive, then finds the big folders that apps leave behind after you uninstall them, and lets you pick which ones go to the Recycle Bin.</p>
+      <div class="cta">
+        <a class="btn go" id="dl" href="https://github.com/Senvor/Purge/raw/main/Purge.bat" download="Purge.bat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download Purge.bat</a>
+        <a class="btn line" href="https://github.com/Senvor/Purge/blob/main/Purge.bat">Read the code first</a>
+      </div>
+      <ul class="facts">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>One file, under 7 KB</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>No installer, no account</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>You pick what goes</li>
+      </ul>
     </div>
-    <p class="sub">Windows 10 and 11 &middot; one file, under 7 KB &middot; no installer, no account</p>
-    <figure>
-      <div class="shot"><a href="img/terminal.webp" aria-label="Open the full-size screenshot"><img src="img/terminal.webp" width="1960" height="1536" alt="Purge running in a Windows terminal: it clears temp files, asks before emptying the Recycle Bin on drive D, moves three picked leftover folders to the Recycle Bin, then shows the space freed on each drive and in total."></a></div>
-      <figcaption class="cap">A run on a PC with two drives. At the end it tells you how much space you got back on each drive, and in total.</figcaption>
+
+    <figure class="term" aria-labelledby="term-cap">
+      <div class="term-bar" aria-hidden="true"><div class="dots"><span></span><span></span><span></span></div><div class="term-title">Purge</div></div>
+      <div class="term-body" id="term" aria-hidden="true"></div>
+      <figcaption class="term-foot"><span id="term-cap">Example run on a PC with three drives. The numbers are made up; yours will differ.</span><button type="button" id="replay" hidden>Replay</button></figcaption>
     </figure>
   </header>
 
+  <div class="drives" role="region" aria-labelledby="drives-h">
+    <div>
+      <h2 id="drives-h">Every drive, before and after</h2>
+      <p>Purge checks free space on each drive when it starts, and tells you what you got back on each one at the end. Example numbers.</p>
+    </div>
+    <div>
+      <ul class="bars" id="bars">
+        <li class="bar-row" data-cap="237" data-before="18.42" data-after="27.18"><span class="dl">C:</span><div class="track" aria-hidden="true"><div class="used"></div><div class="freed"></div></div><span class="amt"><b>+8.76 GB</b> free</span></li>
+        <li class="bar-row" data-cap="465" data-before="96.30" data-after="99.11"><span class="dl">D:</span><div class="track" aria-hidden="true"><div class="used"></div><div class="freed"></div></div><span class="amt"><b>+2.81 GB</b> free</span></li>
+        <li class="bar-row" data-cap="931" data-before="210.64" data-after="211.34"><span class="dl">E:</span><div class="track" aria-hidden="true"><div class="used"></div><div class="freed"></div></div><span class="amt"><b>+0.70 GB</b> free</span></li>
+      </ul>
+      <div class="legend" aria-hidden="true"><span><i></i>Still used</span><span><i class="f"></i>Freed by Purge</span><span><i class="e"></i>Already free</span></div>
+    </div>
+  </div>
+
   <section id="cleans" aria-labelledby="cleans-h">
-    <div class="kicker">What it cleans</div>
-    <h2 id="cleans-h">The junk, not your stuff</h2>
-    <p class="intro">Purge does the useful part of a PC cleaner and nothing else. No ads, nothing to pay for, nothing left running in the background.</p>
-    <div class="grid">
-      <div class="card"><span class="ic">01</span><h3>Temp files on C:</h3><p>Empties your Temp folder, <code>C:\Windows\Temp</code>, crash dumps and the DirectX shader cache.</p></div>
-      <div class="card"><span class="ic">02</span><h3>Every other drive</h3><p>On <code>D:</code>, <code>E:</code> and every other fixed drive it empties <code>\Temp</code> and <code>\tmp</code>. CD/DVD, card readers, network and SUBST drives are skipped.</p></div>
-      <div class="card"><span class="ic">03</span><h3>Asks before the Recycle Bin</h3><p>If another drive's Recycle Bin has anything in it, Purge shows how big it is and asks first. Type <b>Y</b> to empty it, or press <b>Enter</b> to keep it.</p></div>
-      <div class="card"><span class="ic">04</span><h3>Leftovers of uninstalled apps</h3><p>Scans your <code>AppData</code>, plus <code>ProgramData</code> and <code>Program Files</code> on every drive, for folders over 50 MB that don't match anything still installed.</p></div>
-      <div class="card"><span class="ic">05</span><h3>You pick what goes</h3><p>Leftovers open in a list, biggest first, with when each was last used. Only the ones you pick are moved, and they go to the Recycle Bin, so you can get them back.</p></div>
-      <div class="card"><span class="ic">06</span><h3>Space freed, per drive</h3><p>Shows free space on each drive before it starts, then what you got back on each one and the total.</p></div>
+    <div class="head">
+      <h2 id="cleans-h">What it cleans, and what it leaves alone</h2>
+      <p>The useful part of a PC cleaner and nothing else. No ads, nothing to pay for, nothing left running in the background.</p>
+    </div>
+    <div class="lists">
+      <div class="list">
+        <h3><span class="ico ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Cleared on its own</h3>
+        <p class="sub">Temp files. These are deleted for good.</p>
+        <ul>
+          <li><span class="ico ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>Your Temp folder</span></li>
+          <li><span class="ico ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><code>C:\Windows\Temp</code></span></li>
+          <li><span class="ico ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>Crash dumps</span></li>
+          <li><span class="ico ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>The DirectX shader cache</span></li>
+          <li><span class="ico ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><code>\Temp</code> and <code>\tmp</code> on <code>D:</code>, <code>E:</code> and every other fixed drive</span></li>
+        </ul>
+      </div>
+      <div class="list ask">
+        <h3><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span>Only if you say so</h3>
+        <p class="sub">Purge asks first, and the safe answer is the default.</p>
+        <ul>
+          <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>Recycle Bin on other drives.</b> It shows how big it is. Type <kbd>Y</kbd> to empty it, or press <kbd>Enter</kbd> to keep it.</span></li>
+          <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>Leftovers of uninstalled apps.</b> Folders over 50 MB in <code>AppData</code>, plus <code>ProgramData</code> and <code>Program Files</code> on every drive, that don't match anything still installed.</span></li>
+          <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>You pick from a list</b>, biggest first, with when each was last used. Picked folders go to the Recycle Bin, so you can get them back.</span></li>
+        </ul>
+      </div>
+      <div class="list">
+        <h3><span class="ico no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg></span>Never touched</h3>
+        <p class="sub">Left exactly as they were.</p>
+        <ul>
+          <li><span class="ico no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg></span><span>Your personal files</span></li>
+          <li><span class="ico no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg></span><span>The registry</span></li>
+          <li><span class="ico no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg></span><span>Junctions and symlinks inside <code>\Temp</code> and <code>\tmp</code> (not followed)</span></li>
+          <li><span class="ico no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg></span><span>Folders of Windows, drivers and common tools like Microsoft, NVIDIA, Intel, AMD, Google, Mozilla, Python, Git and JetBrains</span></li>
+          <li><span class="ico no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg></span><span>CD/DVD, card readers, network and SUBST drives</span></li>
+        </ul>
+      </div>
     </div>
   </section>
 
   <section id="how" aria-labelledby="how-h">
-    <div class="kicker">How to use it</div>
-    <h2 id="how-h">Five steps, about a minute</h2>
-    <p class="intro">No setup. Download it, run it, pick your leftovers.</p>
-    <ol class="steps">
-      <li><b>Download <a href="https://github.com/Senvor/Purge/raw/main/Purge.bat" class="dl2">Purge.bat</a>.</b></li>
-      <li><b>Double-click it</b> and click <b>Yes</b> when Windows asks for admin rights.</li>
-      <li><b>Temp files get cleared on their own.</b> If another drive's Recycle Bin has anything in it, type <b>Y</b> to empty it, or just press <b>Enter</b> to keep it.</li>
-      <li><b>A window opens with a list of leftover folders.</b> Hold <b>Ctrl</b> and click only the apps you <em>know</em> you uninstalled, then press <b>OK</b>. Not sure about one? Leave it.</li>
-      <li><b>Check that everything still works,</b> then empty the Recycle Bin.</li>
-    </ol>
-    <div class="note"><b>Seeing "Windows protected your PC"?</b> Click <b>More info</b>, then <b>Run anyway</b>. The whole script is on GitHub if you want to read it first.</div>
-  </section>
-
-  <section id="open-source" aria-labelledby="os-h">
-    <div class="os">
-      <div>
-        <div class="kicker">Open source</div>
-        <h2 id="os-h">One file you can read</h2>
-        <p>Purge is a small batch launcher with Windows PowerShell inside it, MIT licensed. Open it in Notepad and you can see every folder it touches.</p>
-        <div class="cta" style="justify-content:flex-start">
-          <a class="btn" href="https://github.com/Senvor/Purge">View on GitHub</a>
-          <a class="btn ghost" href="https://github.com/Senvor/Purge/blob/main/LICENSE">MIT license</a>
-        </div>
+    <div class="how">
+      <div class="head">
+        <h2 id="how-h">From download to a lighter drive</h2>
+        <p>No setup. Five steps, and the leftover scan takes about a minute.</p>
+        <div class="tip"><b>Seeing "Windows protected your PC"?</b> Click <b>More info</b>, then <b>Run anyway</b>. The whole script is on GitHub if you want to read it first.</div>
       </div>
-      <div class="term" role="list" aria-label="Tech stack">
-        <div role="listitem"><span class="c">Batch</span> <span class="k">asks for admin rights and launches the script</span></div>
-        <div role="listitem"><span class="c">Windows PowerShell</span> <span class="k">finds and cleans the folders</span></div>
-        <div role="listitem"><span class="c">Microsoft.VisualBasic</span> <span class="k">sends picked folders to the Recycle Bin</span></div>
-      </div>
+      <ol class="timeline">
+        <li><h3>Download <a href="https://github.com/Senvor/Purge/raw/main/Purge.bat" class="dl2">Purge.bat</a></h3><p>One file. Save it anywhere, like your Downloads folder.</p></li>
+        <li><h3>Double-click it</h3><p>Click <b>Yes</b> when Windows asks for admin rights.</p></li>
+        <li><h3>Temp files clear on their own</h3><p>If another drive's Recycle Bin has anything in it, type <kbd>Y</kbd> to empty it, or just press <kbd>Enter</kbd> to keep it.</p></li>
+        <li><h3>Pick your leftovers</h3><p>A window opens with a list of leftover folders. Hold <kbd>Ctrl</kbd> and click only the apps you <em>know</em> you uninstalled, then press <b>OK</b>. Not sure about one? Leave it.</p></li>
+        <li><h3>Check, then empty the bin</h3><p>Purge shows what you got back on each drive. Check that everything still works, then empty the Recycle Bin.</p></li>
+      </ol>
     </div>
   </section>
 
-  <section id="specs" aria-labelledby="specs-h">
-    <div class="kicker">Requirements</div>
-    <h2 id="specs-h">What you need</h2>
-    <p class="intro">Nothing to install. Everything it uses comes with Windows.</p>
-    <div class="spec">
-      <div class="card"><b>Windows</b><p>10 or 11</p></div>
-      <div class="card"><b>Admin</b><p>it asks for admin rights when it starts</p></div>
-      <div class="card"><b>&lt; 7 KB</b><p>one <code>.bat</code> file, no installer</p></div>
-      <div class="card"><b>~1 minute</b><p>for the leftover scan, more on big drives</p></div>
+  <section id="hood" aria-labelledby="hood-h">
+    <div class="head">
+      <h2 id="hood-h">One file you can read</h2>
+      <p>A small batch launcher with Windows PowerShell inside it, MIT licensed. Open it in Notepad and you can see every folder it touches.</p>
+    </div>
+    <div class="hood">
+      <div>
+        <h3>Built with what Windows already has</h3>
+        <p>Nothing to install. Everything it uses comes with Windows.</p>
+        <ul class="stack">
+          <li>Batch <span>asks for admin rights and launches the script</span></li>
+          <li>Windows PowerShell <span>finds and cleans the folders</span></li>
+          <li>Microsoft.VisualBasic <span>sends picked folders to the Recycle Bin</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3>What you need</h3>
+        <p>That's the whole list.</p>
+        <dl class="req">
+          <div><dt>Windows</dt><dd>10 or 11</dd></div>
+          <div><dt>Admin</dt><dd>Yes<small>it asks when it starts</small></dd></div>
+          <div><dt>Size</dt><dd>&lt; 7 KB<small>one <code>.bat</code> file</small></dd></div>
+          <div><dt>Time</dt><dd>~1 minute<small>for the scan, more on big drives</small></dd></div>
+        </dl>
+      </div>
     </div>
   </section>
 
   <section id="faq" aria-labelledby="faq-h">
-    <div class="kicker">FAQ &amp; safety</div>
-    <h2 id="faq-h">Questions</h2>
-    <details><summary>Will it delete my personal files?</summary><p>No. It only empties temp folders, and in the leftover list nothing is moved unless you pick it. It never touches your personal files or the registry.</p></details>
-    <details><summary>Can I get something back if I picked the wrong folder?</summary><p>Yes. Leftover folders you pick go to the Recycle Bin, not straight to deletion. Restore them from there. That's why the last step is to check everything still works before you empty it.</p></details>
-    <details><summary>What can't be undone?</summary><p>Temp files are deleted for good. Emptying another drive's Recycle Bin can't be undone either, which is why Purge asks first and keeps it if you just press Enter.</p></details>
-    <details><summary>How does it know an app was uninstalled?</summary><p>It reads the list of installed apps Windows keeps, and only shows folders over 50 MB whose name doesn't match anything on it. It also skips folders that belong to Windows, drivers and common tools (like Microsoft, NVIDIA, Intel, AMD, Google, Mozilla, Python, Git and JetBrains). It can still be wrong, so pick only what you know you removed.</p></details>
-    <details><summary>Why does it need admin rights?</summary><p>To clear <code>C:\Windows\Temp</code> and to look inside <code>ProgramData</code> and <code>Program Files</code>. It asks for them itself when it starts.</p></details>
-    <details><summary>Why does Windows say it protected my PC?</summary><p>It's a downloaded script Windows doesn't recognise. Click <b>More info</b>, then <b>Run anyway</b>. If you'd rather check first, the full source is on GitHub.</p></details>
-    <details><summary>Does it follow links into other folders?</summary><p>No. When it clears <code>\Temp</code> and <code>\tmp</code> on other drives, it leaves junctions and symlinks alone instead of following them.</p></details>
-    <details><summary>A folder was skipped. Why?</summary><p>If a folder is in use, Purge skips it and says so. Close the app that's using it and run Purge again.</p></details>
-  </section>
-  </main>
-
-  <footer>
-    <div class="row">
-      <div>Made by <a href="https://senvor.dev">Senvor</a> &middot; <a href="https://github.com/Senvor/Purge">Source code on GitHub</a> &middot; <a href="https://github.com/Senvor/Purge/issues">Report a problem</a> &middot; <a href="https://github.com/Senvor/Purge/blob/main/LICENSE">MIT license</a></div>
-      <div>Free and open source.</div>
+    <div class="faq-wrap">
+    <div class="head">
+      <h2 id="faq-h">Is it safe?</h2>
+      <p>Short answers to the questions people ask before running it. Still unsure? <a href="https://github.com/Senvor/Purge/issues">Ask on GitHub</a>.</p>
     </div>
+    <div class="faq">
+      <details><summary>Will it delete my personal files?</summary><p>No. It only empties temp folders, and in the leftover list nothing is moved unless you pick it. It never touches your personal files or the registry.</p></details>
+      <details><summary>Can I get something back if I picked the wrong folder?</summary><p>Yes. Leftover folders you pick go to the Recycle Bin, not straight to deletion. Restore them from there. That's why the last step is to check everything still works before you empty it.</p></details>
+      <details><summary>What can't be undone?</summary><p>Temp files are deleted for good. Emptying another drive's Recycle Bin can't be undone either, which is why Purge asks first and keeps it if you just press Enter.</p></details>
+      <details><summary>How does it know an app was uninstalled?</summary><p>It reads the list of installed apps Windows keeps, and only shows folders over 50 MB whose name doesn't match anything on it. It also skips folders that belong to Windows, drivers and common tools (like Microsoft, NVIDIA, Intel, AMD, Google, Mozilla, Python, Git and JetBrains). It can still be wrong, so pick only what you know you removed.</p></details>
+      <details><summary>Why does it need admin rights?</summary><p>To clear <code>C:\Windows\Temp</code> and to look inside <code>ProgramData</code> and <code>Program Files</code>. It asks for them itself when it starts.</p></details>
+      <details><summary>Why does Windows say it protected my PC?</summary><p>It's a downloaded script Windows doesn't recognise. Click <b>More info</b>, then <b>Run anyway</b>. If you'd rather check first, the full source is on GitHub.</p></details>
+      <details><summary>Does it follow links into other folders?</summary><p>No. When it clears <code>\Temp</code> and <code>\tmp</code> on other drives, it leaves junctions and symlinks alone instead of following them.</p></details>
+      <details><summary>A folder was skipped. Why?</summary><p>If a folder is in use, Purge skips it and says so. Close the app that's using it and run Purge again.</p></details>
+    </div>
+    </div>
+  </section>
+
+  <div class="closer">
+    <h2>Give your PC a fresh start.</h2>
+    <p>One double-click. You stay in control of everything that isn't a temp file.</p>
+    <div class="cta">
+      <a class="btn go dl2" href="https://github.com/Senvor/Purge/raw/main/Purge.bat" download="Purge.bat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download Purge.bat</a>
+      <a class="btn line" href="img/terminal.webp">See a real run</a>
+    </div>
+  </div>
+</main>
+
+<div class="wrap">
+  <footer>
+    <a class="brand" href="https://senvor.dev"><img src="img/logo.svg" alt="" width="22" height="22">Made by Senvor</a>
+    <ul>
+      <li><a href="https://senvor.dev">senvor.dev</a></li>
+      <li><a href="https://github.com/Senvor/Purge">GitHub</a></li>
+      <li><a href="https://github.com/Senvor/Purge/issues">Issues</a></li>
+      <li><a href="https://github.com/Senvor/Purge/blob/main/LICENSE">MIT license</a></li>
+    </ul>
   </footer>
 </div>
+
 <script>
 (function(){
   // Save Purge.bat with Windows line endings instead of opening it as text.
@@ -223,7 +431,73 @@ footer a{color:var(--dim);text-decoration:underline}
       setTimeout(function(){URL.revokeObjectURL(u)},4000);
     }).catch(function(){location.href=a.href});
   }
-  document.querySelectorAll("#dl,.dl2").forEach(function(a){a.addEventListener("click",save)});
+  document.querySelectorAll("#dl,.dl2").forEach(function(a){if(/Purge\.bat$/.test(a.getAttribute("href")))a.addEventListener("click",save)});
+
+  // Sticky nav border once scrolled.
+  var bar=document.getElementById("topbar");
+  function onScroll(){bar.classList.toggle("scrolled",window.scrollY>8)}
+  window.addEventListener("scroll",onScroll,{passive:true});onScroll();
+
+  var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Example run (decorative numbers), using the lines Purge.bat really prints.
+  var L=[
+    ["Free space on C: right now: 18.42 GB","t-dim"],
+    ["Free space on D: right now: 96.3 GB","t-dim"],
+    ["Free space on E: right now: 210.64 GB","t-dim"],
+    ["Step 1 of 3: deleting temporary files on C:...","t-step"],
+    ["Step 2 of 3: cleaning your other drives...","t-step"],
+    ["  Drive D: (1 of 2)",""],
+    ["    Clearing D:\\Temp",""],
+    ["    Recycle Bin on D: holds 812.4 MB",""],
+    ["  Drive E: (2 of 2)",""],
+    ["    Clearing E:\\tmp",""],
+    ["Empty the Recycle Bin on D:? This can't be undone. Type Y for yes, or just press Enter to keep it: ","","Y"],
+    ["  Emptying Recycle Bin on D:",""],
+    ["Step 3 of 3: looking for leftovers of uninstalled apps (takes a minute)...","t-step"],
+    ["  Checking C:\\Users\\you\\AppData\\Local","t-dim"],
+    ["  Checking C:\\ProgramData","t-dim"],
+    ["  Checking D:\\Program Files","t-dim"],
+    ["A window will open. Hold Ctrl and click the apps you KNOW you uninstalled, then press OK.","t-warn"],
+    ["Moving to Recycle Bin: OldGameLauncher",""],
+    ["Moving to Recycle Bin: VideoEditorTrial",""],
+    ["",""],
+    ["Free space on C: now: 27.18 GB (was 18.42 GB), freed 8.76 GB.","t-ok"],
+    ["Free space on D: now: 99.11 GB (was 96.3 GB), freed 2.81 GB.","t-ok"],
+    ["Free space on E: now: 211.34 GB (was 210.64 GB), freed 0.7 GB.","t-ok"]
+  ];
+  var TOTAL=12.27, term=document.getElementById("term"), replay=document.getElementById("replay"), timers=[], run=0;
+  function span(cls,txt){var s=document.createElement("span");if(cls)s.className=cls;s.textContent=txt;return s}
+  function doneLine(val){var d=document.createElement("span");d.className="t-done";d.appendChild(document.createTextNode("Done! Freed "));var b=document.createElement("b");b.textContent=val.toFixed(2)+" GB";d.appendChild(b);d.appendChild(document.createTextNode(" in total across 3 drive(s)."));return d}
+  function renderAll(){term.textContent="";L.forEach(function(l){var s=span("ln "+l[1],l[0]);if(l[2])s.appendChild(span("t-in",l[2]));term.appendChild(s)});term.appendChild(doneLine(TOTAL));term.scrollTop=term.scrollHeight}
+  function later(f,ms){timers.push(setTimeout(f,ms))}
+  function play(){
+    timers.forEach(clearTimeout);timers=[];var my=++run;term.textContent="";replay.hidden=true;
+    var caret=span("caret","");var i=0;
+    function next(){
+      if(my!==run)return;
+      if(i>=L.length){caret.remove();var d=doneLine(0);term.appendChild(d);term.scrollTop=term.scrollHeight;var b=d.querySelector("b"),t0=performance.now(),dur=1600;
+        (function tick(t){if(my!==run)return;var p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);b.textContent=(TOTAL*e).toFixed(2)+" GB";if(p<1)requestAnimationFrame(tick);else replay.hidden=false})(t0);return}
+      var l=L[i++],s=span("ln "+l[1],"");term.appendChild(s);s.appendChild(caret);var txt=l[0],k=0,step=Math.max(1,Math.ceil(txt.length/22));
+      (function type(){if(my!==run)return;k=Math.min(txt.length,k+step);s.firstChild&&s.firstChild.nodeType===3?s.firstChild.nodeValue=txt.slice(0,k):s.insertBefore(document.createTextNode(txt.slice(0,k)),caret);term.scrollTop=term.scrollHeight;
+        if(k<txt.length)later(type,18);
+        else if(l[2]){later(function(){s.insertBefore(span("t-in",l[2]),caret);later(next,500)},900)}
+        else later(next,/^Step|^Moving|^A window/.test(txt)?520:170)})();
+    }
+    next();
+  }
+  replay.addEventListener("click",function(){play()});
+  if(reduce){renderAll()}
+  else if("IntersectionObserver" in window){var seen=false;new IntersectionObserver(function(es,o){if(es[0].isIntersecting&&!seen){seen=true;o.disconnect();play()}},{threshold:.3}).observe(term)}
+  else play();
+
+  // Drive bars: animate from "before" to "after".
+  var rows=document.querySelectorAll(".bar-row");
+  function set(state){rows.forEach(function(r){var c=+r.dataset.cap,b=+r.dataset.before,a=+r.dataset.after,u=r.querySelector(".used"),f=r.querySelector(".freed");
+    r.classList.toggle("after",state!=="before");if(state==="before"){u.style.width=((c-b)/c*100)+"%";f.style.width="0%"}else{u.style.width=((c-a)/c*100)+"%";f.style.width=((a-b)/c*100)+"%"}})}
+  set("before");
+  if(reduce||!("IntersectionObserver" in window)){set("after")}
+  else{new IntersectionObserver(function(es,o){if(es[0].isIntersecting){o.disconnect();setTimeout(function(){set("after")},250)}},{threshold:.5}).observe(document.getElementById("bars"))}
 })();
 </script>
 </body>
