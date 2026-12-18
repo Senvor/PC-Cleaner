@@ -6,7 +6,7 @@
 
 Clears out temp files on every drive, then finds the big folders that apps leave behind after you uninstall them. Anything it removes from those goes to the Recycle Bin, so you can always get it back.
 
-**[purge.senvor.dev](https://purge.senvor.dev)**
+**[Website](https://purge.senvor.dev)**
 
 <img src="images/terminal.png" alt="Purge running in the terminal" width="800" />
 
@@ -47,6 +47,8 @@ Nothing in the leftover list is deleted unless you pick it, and it never touches
 
 ```
 Purge/
+├── docs/              # website (purge.senvor.dev)
+│   └── CNAME          # custom domain for GitHub Pages
 ├── images/            # README images
 ├── Purge.bat          # the cleaner (batch launcher + PowerShell)
 └── LICENSE            # MIT License
