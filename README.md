@@ -4,7 +4,7 @@
 
 **Free up space on Windows in one double-click.**
 
-Clears out temp files, then finds the big folders that apps leave behind after you uninstall them. It only deletes what you pick, and picked folders go to the Recycle Bin, so you can usually get them back.
+Clears out temp files, then finds the big folders that apps leave behind after you uninstall them. It only deletes what you pick, and picked folders go to the Recycle Bin, so you can usually get them back. After that it offers extra cleanups, like Windows Update leftovers and developer caches, and asks about each one.
 
 **[Website](https://purge.senvor.dev)**
 
@@ -16,12 +16,22 @@ Clears out temp files, then finds the big folders that apps leave behind after y
 
 ## What is it?
 
-Purge is a single `.bat` file for Windows 10 and 11. No installer, no account, nothing running in the background. It does two things:
+Purge is a single `.bat` file for Windows 10 and 11. No installer, no account, nothing running in the background. It does three things:
 
 - **Temp files**: empties your Temp folder, `C:\Windows\Temp`, crash dumps and the DirectX shader cache. On every other internal drive (`D:`, `E:`...) it asks before deleting files older than 7 days in `\Temp` and `\tmp`, and asks before emptying that drive's Recycle Bin.
 - **Leftover app folders**: scans `AppData`, `ProgramData` and `Program Files` for folders over 50 MB that don't match anything still installed (including Microsoft Store apps), and lets **you** pick which ones go. `Program Files` and `ProgramData` on other drives are only checked if you say yes.
+- **Extra space** (optional): a last step that shows each item's size (where Windows lets it be measured) and asks **Y** or **Enter** to skip, one item at a time:
+  - **Windows Update leftovers**: runs `DISM /Online /Cleanup-Image /StartComponentCleanup` (without `/ResetBase`; it can take a while), and separately offers to clear `C:\Windows\SoftwareDistribution\Download`. For that folder it stops Windows Update and BITS, then starts them again. It skips the folder if Windows is waiting to restart for an update.
+  - **Windows.old**: removed with Windows' own Disk Cleanup. Afterwards you can't go back to your previous version of Windows.
+  - **Hibernation file**: shows the size of `hiberfil.sys` and runs `powercfg -h off`. This also turns off Fast Startup. Undo it with `powercfg -h on`.
+  - **Developer caches**, only the ones on your PC: npm, pip, Gradle, Yarn, pnpm and the Godot shader cache. Each is asked about on its own. The pnpm store is only pruned with `pnpm store prune`, so packages your projects use stay. Android emulators (AVDs) are only measured, never deleted.
+  - **Delivery Optimization cache** (`Delete-DeliveryOptimizationCache -Force`).
+  - **Crash dumps and error reports**: `C:\Windows\MEMORY.DMP`, `C:\Windows\Minidump`, Windows Error Reporting's `ReportArchive` and `ReportQueue`, and `%LOCALAPPDATA%\CrashDumps`.
+  - **GPU shader caches**: DirectX, NVIDIA and AMD shader caches, if you have them. Games rebuild them, so the first launch after can be slower.
+  - **Thumbnail and icon cache**: only the files Explorer isn't using. Explorer is never closed.
+  - **CompactOS**: shows whether Windows is compressed, and offers `compact /compactos:always`. Safe, but slow, and how much it saves depends on the PC. Undo it with `compact /compactos:never`.
 
-At the end it tells you how much space you got back on each drive, and in total, plus how much more you'll get once you empty the Recycle Bin.
+At the end it tells you how much space each extra item freed, how much you got back on each drive and in total, plus how much more you'll get once you empty the Recycle Bin.
 
 ## Why I Built It
 
@@ -33,9 +43,10 @@ My PC is old and kept running out of space. Most of it wasn't the apps I had. It
 2. Double-click it and click **Yes** when Windows asks for admin rights. If you see "Windows protected your PC", click **More info**, then **Run anyway**.
 3. Temp files on `C:` get cleared on their own. For other drives, Purge asks first before deleting old temp files or emptying the Recycle Bin: type **Y** for yes, or just press **Enter** to keep things as they are.
 4. A window opens with a list of leftover folders. Hold **Ctrl** and click only the apps you *know* you uninstalled, then press **OK**. Not sure about one? Leave it.
-5. Check that everything still works, then empty the Recycle Bin.
+5. Extra space: for each item Purge shows its size and asks. Type **Y** for yes, or press **Enter** to skip it. DISM and CompactOS can take a long time if you say yes.
+6. Check that everything still works, then empty the Recycle Bin.
 
-Purge only deletes what you pick: nothing in the leftover list is moved unless you pick it, and it never touches the registry.
+Purge only deletes what you pick: nothing in the leftover list is moved unless you pick it. It doesn't clean the registry. The only settings it changes are the ones you say yes to in the extra space step (hibernation and CompactOS), and to remove Windows.old it sets a Disk Cleanup option for that one run and removes it again afterwards.
 
 ## Good to know
 
@@ -43,11 +54,14 @@ Purge only deletes what you pick: nothing in the leftover list is moved unless y
 - **It cleans the account that clicks Yes.** If you're on a standard account and someone else types an admin password on the Windows prompt, Purge runs as that admin account. Your Temp and `AppData` folders are then *theirs*, not yours. The Recycle Bin size it shows for other drives counts every user's deleted files.
 - **USB drives are left alone**, along with CD/DVD drives, card readers, network drives and `SUBST` drives.
 - **Folders in `AppData` can hold app data** like settings or game saves. Pick only apps you know you uninstalled.
+- **Extra space items can't be undone from the Recycle Bin.** Caches and Windows Update files are deleted for good (your tools and Windows download or rebuild them as needed), and Windows.old can't be brought back. Hibernation and CompactOS can be turned back on with the commands above.
+- **Freed amounts are measured, not guessed.** For folders Purge compares the size before and after. For DISM, Windows.old, hibernation, pnpm and CompactOS it compares free space on the system drive, so another program writing to disk at the same time can make the number a little off.
 
 ## Tech Stack
 
 - **Batch** - asks for admin rights and launches the script
 - **Windows PowerShell** - finds and cleans the folders
+- **Windows' own tools** - DISM, Disk Cleanup, `powercfg` and `compact` for the extra space step
 - **Microsoft.VisualBasic** - sends picked folders to the Recycle Bin
 
 ## Project Structure

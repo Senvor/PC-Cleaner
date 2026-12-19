@@ -68,6 +68,48 @@ function Get-BinLimitMB($drive) {
   } catch { }
   return $null
 }
+function Get-FreeMB($drive) { try { (New-Object System.IO.DriveInfo $drive).AvailableFreeSpace / 1MB } catch { 0 } }
+function Format-MB($mb) { if ($mb -ge 1024) { "$([math]::Round($mb / 1024, 2)) GB" } else { "$([math]::Round($mb, 1)) MB" } }
+function Read-Yes($question) { Test-Yes (Read-Host "$question Type Y for yes, or just press Enter to skip") }
+function Get-PathMB($path) {
+  # Size of a file or folder in MB. Folders are measured without following links; a link counts as 0.
+  if (-not $path) { return 0 }
+  if ([IO.File]::Exists($path)) { try { return [math]::Round((New-Object IO.FileInfo $path).Length / 1MB, 1) } catch { return 0 } }
+  if (-not [IO.Directory]::Exists($path) -or (Test-Link $path)) { return 0 }
+  Get-SizeMB $path
+}
+function Clear-Path($path) {
+  # Deletes a file, or empties a folder with Clear-Folder (the folder itself stays). Links are left alone.
+  if (-not $path) { return }
+  if ([IO.File]::Exists($path)) { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue }
+  elseif (-not (Test-Link $path)) { Clear-Folder $path }
+}
+$extraDone = New-Object System.Collections.ArrayList
+function Add-Freed($name, $mb) { [void]$extraDone.Add([pscustomobject]@{ Name = $name; MB = [math]::Max(0, [math]::Round($mb, 1)) }) }
+function Measure-Freed($name, [scriptblock]$work) {
+  # For things that can't be measured as a folder: freed = change in free space on the system drive.
+  $f0 = Get-FreeMB $sys; & $work; Add-Freed $name ((Get-FreeMB $sys) - $f0)
+}
+function Clear-Group($title, $paths, $question, [switch]$Quiet) {
+  # Shows the size of each path that exists, asks once, then clears them all. Freed = size before minus size after.
+  # Returns $true if there was anything to clear. With -Quiet, says nothing when there isn't.
+  $found = @(foreach ($p in $paths) { $mb = Get-PathMB $p; if ($mb -gt 0) { [pscustomobject]@{ Path = $p; MB = $mb } } })
+  if (-not $found) { if (-not $Quiet) { Write-Host "  ${title}: nothing to clear." -ForegroundColor Green }; return $false }
+  $sum = 0; foreach ($f in $found) { $sum += $f.MB }
+  Write-Host "  ${title}: $(Format-MB $sum)"
+  if ($found.Count -gt 1) { foreach ($f in $found) { Write-Host "    $($f.Path): $(Format-MB $f.MB)" } } else { Write-Host "    $($found[0].Path)" }
+  if (Read-Yes "  $question") {
+    foreach ($f in $found) { Clear-Path $f.Path }
+    $left = 0; foreach ($f in $found) { $left += Get-PathMB $f.Path }
+    if ($left -gt 0) { Write-Host "  $(Format-MB $left) was in use and stayed." -ForegroundColor Yellow }
+    Add-Freed $title ($sum - $left)
+  } else { Write-Host "  Kept." -ForegroundColor Green }
+  return $true
+}
+function Test-RebootPending {
+  # True when Windows is waiting for a restart to finish installing updates.
+  (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') -or (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending')
+}
 # Every fixed local drive that is ready. CD/DVD, card readers, network, SUBST and USB drives are skipped.
 $sys = $env:SystemDrive.ToUpper()
 $substed = @(subst 2>$null | ForEach-Object { "$_".Substring(0, 2).ToUpper() })
@@ -78,11 +120,11 @@ $drives = @($sys) + $extra
 $before = @{}
 foreach ($d in $drives) { $before[$d] = Get-FreeGB $d; Write-Host "Free space on $d right now: $($before[$d]) GB" -ForegroundColor Cyan }
 if ($usb) { Write-Host "Leaving USB drive(s) $($usb -join ', ') alone." -ForegroundColor Cyan }
-Write-Host "Step 1 of 3: deleting temporary files on $sys..." -ForegroundColor Cyan
+Write-Host "Step 1 of 4: deleting temporary files on $sys..." -ForegroundColor Cyan
 foreach ($t in @($env:TEMP, "$env:WINDIR\Temp", "$env:LOCALAPPDATA\CrashDumps", "$env:LOCALAPPDATA\D3DSCache")) {
   if ($t -and (Test-Path -LiteralPath $t -PathType Container) -and -not (Test-Link $t)) { Clear-Folder $t }
 }
-Write-Host "Step 2 of 3: checking your other drives..." -ForegroundColor Cyan
+Write-Host "Step 2 of 4: checking your other drives..." -ForegroundColor Cyan
 $cutoff = (Get-Date).AddDays(-7)
 $temps = @(); $tempMB = 0; $bins = @()
 if (-not $extra) { Write-Host "No other drives found." -ForegroundColor Green }
@@ -111,7 +153,7 @@ if ($bins) {
     foreach ($d in $bins) { Write-Host "  Emptying Recycle Bin on $d"; try { Clear-RecycleBin -DriveLetter $d.Substring(0, 1) -Force -ErrorAction Stop } catch { Write-Host "  Skipped (could not empty)" -ForegroundColor Yellow } }
   } else { Write-Host "  Kept the Recycle Bin." -ForegroundColor Green }
 }
-Write-Host "Step 3 of 3: looking for leftovers of uninstalled apps (takes a minute)..." -ForegroundColor Cyan
+Write-Host "Step 3 of 4: looking for leftovers of uninstalled apps (takes a minute)..." -ForegroundColor Cyan
 $keys = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
 $installed = @(Get-ItemProperty $keys -ErrorAction SilentlyContinue | ForEach-Object { $_.DisplayName; $_.Publisher; $_.InstallLocation })
 # Microsoft Store apps are not in the Uninstall keys, so add their names too.
@@ -165,7 +207,192 @@ else {
     }
   }
 }
+Write-Host "Step 4 of 4: extra space. Each item asks first; just press Enter to skip it." -ForegroundColor Cyan
+
+# 1. Windows Update leftovers
+Write-Host "[1/9] Windows Update leftovers" -ForegroundColor Cyan
+Write-Host "  Old versions of Windows components kept after updates. Windows works out their size while cleaning, so it isn't shown here."
+if (Read-Yes "  Clean them up with DISM (/StartComponentCleanup)? Windows does this on its own from time to time; this runs it now. It can take a while, so leave the window open. Purge doesn't use /ResetBase.") {
+  Measure-Freed 'Windows Update cleanup (DISM)' {
+    Write-Host "  Running DISM. This can take a while..."
+    $p = Start-Process -FilePath "$env:WINDIR\System32\dism.exe" -ArgumentList '/Online /Cleanup-Image /StartComponentCleanup' -NoNewWindow -Wait -PassThru
+    if ($null -ne $p.ExitCode -and $p.ExitCode -ne 0) { Write-Host "  DISM stopped with code $($p.ExitCode). Restarting Windows and running Purge again usually fixes this." -ForegroundColor Yellow }
+  }
+} else { Write-Host "  Skipped." -ForegroundColor Green }
+$wuDl = "$env:WINDIR\SoftwareDistribution\Download"
+$mb = Get-PathMB $wuDl
+if ($mb -gt 0) {
+  Write-Host "  Windows Update download folder: $(Format-MB $mb)"
+  Write-Host "    $wuDl"
+  if (Read-Yes "  Clear it? Windows downloads again anything it still needs.") {
+    if (Test-RebootPending) { Write-Host "  Skipped: Windows is waiting to restart to finish an update. Restart, then run Purge again." -ForegroundColor Yellow }
+    else {
+      $svcs = @(Get-Service -Name wuauserv, bits -ErrorAction SilentlyContinue)
+      $wasRunning = @($svcs | Where-Object { $_.Status -eq 'Running' })
+      try {
+        # No -Force, so services that depend on these are never stopped along with them.
+        foreach ($s in $wasRunning) { Stop-Service -InputObject $s -ErrorAction Stop }
+        foreach ($s in $svcs) { $s.Refresh(); if ($s.Status -ne 'Stopped') { throw 'busy' } }
+        Clear-Folder $wuDl
+        $left = Get-PathMB $wuDl
+        Add-Freed 'Windows Update download folder' ($mb - $left)
+      } catch { Write-Host "  Skipped: Windows Update is busy right now. Try again later." -ForegroundColor Yellow }
+      finally { foreach ($s in $wasRunning) { Start-Service -InputObject $s -ErrorAction SilentlyContinue } }
+    }
+  } else { Write-Host "  Kept." -ForegroundColor Green }
+} else { Write-Host "  Windows Update download folder: nothing to clear." -ForegroundColor Green }
+
+# 2. Windows.old
+Write-Host "[2/9] Windows.old" -ForegroundColor Cyan
+$winOld = "$sys\Windows.old"
+if (Test-Path -LiteralPath $winOld -PathType Container) {
+  Write-Host "  Your previous version of Windows is in $winOld, about $(Format-MB (Get-PathMB $winOld))."
+  if (Read-Yes "  Remove it? After this you can't go back to your previous version of Windows, and any files still inside it are gone for good. Copy out anything you need first.") {
+    $vc = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches'
+    $cm = "$env:WINDIR\System32\cleanmgr.exe"
+    $flag = $null
+    if ((Test-Path -LiteralPath $cm) -and (Test-Path -LiteralPath "$vc\Previous Installations")) {
+      # Pick a Disk Cleanup preset number nothing else uses, so only "Previous Windows installation(s)" runs.
+      foreach ($i in 4729..4739) {
+        $name = 'StateFlags{0:D4}' -f $i
+        $used = @(Get-ChildItem -LiteralPath $vc -ErrorAction SilentlyContinue | Where-Object { $null -ne (Get-ItemProperty -LiteralPath $_.PSPath -Name $name -ErrorAction SilentlyContinue) })
+        if (-not $used) { $flag = $i; break }
+      }
+    }
+    if ($null -eq $flag) { Write-Host "  Purge can't remove it safely on this PC. Use Settings > System > Storage > Temporary files > Previous Windows installation(s) instead." -ForegroundColor Yellow }
+    else {
+      Measure-Freed 'Windows.old' {
+        Write-Host "  Removing it with Windows' own Disk Cleanup. A small window may open; this can take a few minutes..."
+        $name = 'StateFlags{0:D4}' -f $flag
+        try {
+          New-ItemProperty -LiteralPath "$vc\Previous Installations" -Name $name -Value 2 -PropertyType DWord -Force | Out-Null
+          Start-Process -FilePath $cm -ArgumentList "/sagerun:$flag" -Wait
+        } catch { Write-Host "  Disk Cleanup didn't run." -ForegroundColor Yellow }
+        finally { Remove-ItemProperty -LiteralPath "$vc\Previous Installations" -Name $name -ErrorAction SilentlyContinue }
+        if (Test-Path -LiteralPath $winOld) { Write-Host "  Some of Windows.old is still there. Settings > System > Storage > Temporary files can remove the rest." -ForegroundColor Yellow }
+      }
+    }
+  } else { Write-Host "  Kept." -ForegroundColor Green }
+} else { Write-Host "  No Windows.old folder." -ForegroundColor Green }
+
+# 3. Hibernation file
+Write-Host "[3/9] Hibernation file" -ForegroundColor Cyan
+$mb = Get-PathMB "$sys\hiberfil.sys"
+if ($mb -gt 0) {
+  Write-Host "  $sys\hiberfil.sys: $(Format-MB $mb)"
+  if (Read-Yes "  Turn off hibernation to delete it? This also turns off Fast Startup, so starting up from a full shutdown can be a bit slower. To undo it, run 'powercfg -h on' as admin.") {
+    Measure-Freed 'Hibernation file' {
+      & powercfg.exe -h off | Out-Host
+      if ($LASTEXITCODE -ne 0) { Write-Host "  Windows didn't turn hibernation off." -ForegroundColor Yellow } else { Write-Host "  Hibernation is off." }
+    }
+  } else { Write-Host "  Kept." -ForegroundColor Green }
+} else { Write-Host "  No hibernation file (hibernation is already off)." -ForegroundColor Green }
+
+# 4. Developer caches (only the ones on this PC). Each one fills up again as your tools need it.
+Write-Host "[4/9] Developer caches" -ForegroundColor Cyan
+$devCaches = @(
+  @{ Name = 'npm cache'; Path = "$env:LOCALAPPDATA\npm-cache" },
+  @{ Name = 'pip cache'; Path = "$env:LOCALAPPDATA\pip\Cache" },
+  @{ Name = 'Gradle caches'; Path = "$env:USERPROFILE\.gradle\caches" },
+  @{ Name = 'Yarn cache'; Path = "$env:LOCALAPPDATA\Yarn\Cache" },
+  @{ Name = 'Yarn Berry cache'; Path = "$env:LOCALAPPDATA\Yarn\Berry\cache" },
+  @{ Name = 'pnpm cache'; Path = "$env:LOCALAPPDATA\pnpm-cache" },
+  @{ Name = 'Godot shader cache'; Path = "$env:APPDATA\Godot\shader_cache" }
+)
+$anyDev = $false
+foreach ($c in $devCaches) {
+  if (Clear-Group $c.Name @($c.Path) "Clear the $($c.Name)? It's downloaded or rebuilt again when needed. Close your editor or build tools first." -Quiet) { $anyDev = $true }
+}
+# The pnpm store is shared with your projects, so it's only pruned with pnpm's own command.
+$pnStore = "$env:LOCALAPPDATA\pnpm\store"
+$mb = Get-PathMB $pnStore
+if ($mb -gt 0) {
+  $anyDev = $true
+  Write-Host "  pnpm store: $(Format-MB $mb)"
+  Write-Host "    $pnStore"
+  if (Get-Command pnpm -ErrorAction SilentlyContinue) {
+    if (Read-Yes "  Remove packages no project uses with 'pnpm store prune'? Packages your projects use stay.") {
+      Measure-Freed 'pnpm store (prune)' { & pnpm store prune | Out-Host }
+    } else { Write-Host "  Kept." -ForegroundColor Green }
+  } else { Write-Host "  pnpm isn't on PATH here, so Purge leaves the store alone." -ForegroundColor Green }
+}
+# Android emulators are only measured, never deleted.
+if ($env:ANDROID_AVD_HOME) { $avd = $env:ANDROID_AVD_HOME } elseif ($env:ANDROID_USER_HOME) { $avd = "$env:ANDROID_USER_HOME\avd" } else { $avd = "$env:USERPROFILE\.android\avd" }
+$mb = Get-PathMB $avd
+if ($mb -gt 0) {
+  $anyDev = $true
+  Write-Host "  Android emulators (AVDs) use $(Format-MB $mb) in $avd. Purge doesn't delete these; remove ones you don't need in Android Studio's Device Manager." -ForegroundColor Cyan
+}
+if (-not $anyDev) { Write-Host "  No developer caches found." -ForegroundColor Green }
+
+# 5. Delivery Optimization cache
+Write-Host "[5/9] Delivery Optimization cache" -ForegroundColor Cyan
+if ((Get-Command Delete-DeliveryOptimizationCache -ErrorAction SilentlyContinue) -and (Get-Command Get-DeliveryOptimizationPerfSnap -ErrorAction SilentlyContinue)) {
+  $doMB = $null
+  try { $doMB = [math]::Round((Get-DeliveryOptimizationPerfSnap -ErrorAction Stop).CacheSizeBytes / 1MB, 1) } catch { }
+  if ($null -ne $doMB -and $doMB -le 0) { Write-Host "  Nothing to clear." -ForegroundColor Green }
+  else {
+    if ($null -eq $doMB) { Write-Host "  Windows Update and Store downloads kept to share with other PCs (size unknown)." }
+    else { Write-Host "  Windows Update and Store downloads kept to share with other PCs: $(Format-MB $doMB)" }
+    if (Read-Yes "  Clear it? Windows downloads again anything it still needs.") {
+      try {
+        Delete-DeliveryOptimizationCache -Force -ErrorAction Stop
+        if ($null -ne $doMB) {
+          $left = 0; try { $left = (Get-DeliveryOptimizationPerfSnap -ErrorAction Stop).CacheSizeBytes / 1MB } catch { }
+          Add-Freed 'Delivery Optimization cache' ($doMB - $left)
+        } else { Add-Freed 'Delivery Optimization cache' 0 }
+      } catch { Write-Host "  Skipped (Windows couldn't clear it)." -ForegroundColor Yellow }
+    } else { Write-Host "  Kept." -ForegroundColor Green }
+  }
+} else { Write-Host "  Not available on this version of Windows." -ForegroundColor Green }
+
+# 6. Crash dumps and error reports
+Write-Host "[6/9] Crash dumps and error reports" -ForegroundColor Cyan
+[void](Clear-Group 'Crash dumps and error reports' @("$env:WINDIR\MEMORY.DMP", "$env:WINDIR\Minidump", "$env:ProgramData\Microsoft\Windows\WER\ReportArchive", "$env:ProgramData\Microsoft\Windows\WER\ReportQueue", "$env:LOCALAPPDATA\CrashDumps") "Delete them? You only need these if you're looking into why something crashed.")
+
+# 7. GPU shader caches
+Write-Host "[7/9] GPU shader caches" -ForegroundColor Cyan
+[void](Clear-Group 'GPU shader caches' @("$env:LOCALAPPDATA\D3DSCache", "$env:LOCALAPPDATA\NVIDIA\DXCache", "$env:LOCALAPPDATA\NVIDIA\GLCache", "$env:LOCALAPPDATA\AMD\DxCache") "Clear them? Games rebuild them, so the first launch after can load slower or stutter a little.")
+
+# 8. Thumbnail and icon cache (files Explorer has open are skipped; Explorer is never closed)
+Write-Host "[8/9] Thumbnail and icon cache" -ForegroundColor Cyan
+$exDir = "$env:LOCALAPPDATA\Microsoft\Windows\Explorer"
+$thumbs = @()
+if ((Test-Path -LiteralPath $exDir -PathType Container) -and -not (Test-Link $exDir)) { $thumbs += @(Get-ChildItem -LiteralPath $exDir -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'thumbcache_*.db' -or $_.Name -like 'iconcache_*.db' }) }
+$legacyIcons = Get-Item -LiteralPath "$env:LOCALAPPDATA\IconCache.db" -Force -ErrorAction SilentlyContinue
+if ($legacyIcons) { $thumbs += $legacyIcons }
+$mb = [math]::Round((($thumbs | Measure-Object Length -Sum).Sum) / 1MB, 1)
+if ($mb -gt 0) {
+  Write-Host "  Thumbnail and icon cache: $(Format-MB $mb)"
+  if (Read-Yes "  Clear it? Explorer rebuilds it as you browse folders. Files Explorer is using right now stay.") {
+    $left = 0
+    foreach ($t in $thumbs) { try { Remove-Item -LiteralPath $t.FullName -Force -ErrorAction Stop } catch { $left += $t.Length / 1MB } }
+    if ($left -gt 0) { Write-Host "  $(Format-MB $left) was in use by Explorer and stayed." -ForegroundColor Yellow }
+    Add-Freed 'Thumbnail and icon cache' ($mb - $left)
+  } else { Write-Host "  Kept." -ForegroundColor Green }
+} else { Write-Host "  Thumbnail and icon cache: nothing to clear." -ForegroundColor Green }
+
+# 9. CompactOS
+Write-Host "[9/9] CompactOS (compress Windows' own files)" -ForegroundColor Cyan
+$cq = @(& compact.exe /compactos:query 2>&1 | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+foreach ($l in $cq) { Write-Host "  $l" }
+if (($cq -join ' ') -match 'is in the Compact state') { Write-Host "  Already compact." -ForegroundColor Green }
+elseif (Read-Yes "  Turn on CompactOS (compact /compactos:always)? It's a built-in Windows feature and safe, but it can take a long time, and slow PCs can feel a little slower afterwards. How much it saves depends on the PC. To undo it, run 'compact /compactos:never' as admin.") {
+  Measure-Freed 'CompactOS' {
+    Write-Host "  Compressing Windows files. This can take a long time; leave the window open..."
+    $p = Start-Process -FilePath "$env:WINDIR\System32\compact.exe" -ArgumentList '/compactos:always' -NoNewWindow -Wait -PassThru
+    if ($null -ne $p.ExitCode -and $p.ExitCode -ne 0) { Write-Host "  compact stopped with code $($p.ExitCode)." -ForegroundColor Yellow }
+  }
+} else { Write-Host "  Skipped." -ForegroundColor Green }
+
 Write-Host ""
+if ($extraDone.Count) {
+  Write-Host "Extra space:" -ForegroundColor Cyan
+  foreach ($e in $extraDone) {
+    if ($e.MB -gt 0) { Write-Host "  $($e.Name): freed about $(Format-MB $e.MB)" -ForegroundColor Green }
+    else { Write-Host "  $($e.Name): no change measured" -ForegroundColor Yellow }
+  }
+}
 $total = 0
 foreach ($d in $drives) {
   $after = Get-FreeGB $d

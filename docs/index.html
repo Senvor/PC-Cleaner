@@ -5,7 +5,7 @@
 <script>if(location.protocol==="http:"&&location.hostname!=="localhost"&&location.hostname!=="127.0.0.1")location.replace("https://"+location.host+location.pathname+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Purge - free up space on Windows in one double-click</title>
-<meta name="description" content="Purge is a free, open-source .bat file for Windows 10 and 11. It clears temp files on every drive, then finds big folders left behind by apps you uninstalled and lets you pick which go to the Recycle Bin.">
+<meta name="description" content="Purge is a free, open-source .bat file for Windows 10 and 11. It clears temp files on every drive, finds big folders left behind by apps you uninstalled and lets you pick which go to the Recycle Bin, then offers extra cleanups you approve one by one.">
 <link rel="icon" type="image/svg+xml" href="img/logo.svg">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/favicon.png">
@@ -259,13 +259,13 @@ footer .brand img{width:22px;height:22px}
     <div>
       <span class="eyebrow"><i aria-hidden="true"></i>Free &amp; open source for Windows 10 and 11</span>
       <h1>Free up space on Windows in <em>one double-click.</em></h1>
-      <p class="lead">Purge is a single <code>.bat</code> file. It clears temp files on every drive, then finds the big folders that apps leave behind after you uninstall them, and lets you pick which ones go to the Recycle Bin.</p>
+      <p class="lead">Purge is a single <code>.bat</code> file. It clears temp files on every drive, then finds the big folders that apps leave behind after you uninstall them, and lets you pick which ones go to the Recycle Bin. Then it offers extra cleanups, like Windows Update leftovers and developer caches, and asks about each one.</p>
       <div class="cta">
         <a class="btn go" id="dl" href="https://github.com/Senvor/Purge/releases/latest/download/Purge.bat" download="Purge.bat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download Purge.bat</a>
         <a class="btn line" href="https://github.com/Senvor/Purge/blob/main/Purge.bat">Read the code first</a>
       </div>
       <ul class="facts">
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>One file, under 7 KB</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>One file, under 30 KB</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>No installer, no account</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>You pick what goes</li>
       </ul>
@@ -285,7 +285,7 @@ footer .brand img{width:22px;height:22px}
     </div>
     <div>
       <ul class="bars" id="bars">
-        <li class="bar-row" data-cap="237" data-before="18.42" data-after="21.54"><span class="dl">C:</span><div class="track" aria-hidden="true"><div class="used"></div><div class="freed"></div></div><span class="amt"><b>+3.12 GB</b> free</span></li>
+        <li class="bar-row" data-cap="237" data-before="18.42" data-after="22.75"><span class="dl">C:</span><div class="track" aria-hidden="true"><div class="used"></div><div class="freed"></div></div><span class="amt"><b>+4.33 GB</b> free</span></li>
         <li class="bar-row" data-cap="465" data-before="96.30" data-after="99.11"><span class="dl">D:</span><div class="track" aria-hidden="true"><div class="used"></div><div class="freed"></div></div><span class="amt"><b>+2.81 GB</b> free</span></li>
         <li class="bar-row" data-cap="931" data-before="210.64" data-after="211.34"><span class="dl">E:</span><div class="track" aria-hidden="true"><div class="used"></div><div class="freed"></div></div><span class="amt"><b>+0.70 GB</b> free</span></li>
       </ul>
@@ -318,6 +318,7 @@ footer .brand img{width:22px;height:22px}
           <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>Recycle Bin on other drives.</b> It shows how big it is (counting every user on the PC). Type <kbd>Y</kbd> to empty it, or press <kbd>Enter</kbd> to keep it.</span></li>
           <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>Leftovers of uninstalled apps.</b> Folders over 50 MB in <code>AppData</code>, <code>ProgramData</code> and <code>Program Files</code> that don't match anything still installed, Store apps included. Other drives are only checked if you say yes.</span></li>
           <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>You pick from a list</b>, biggest first, with when each was last used. Picked folders go to the Recycle Bin, so you can get them back. If one is too big for the bin, Purge asks before deleting it for good.</span></li>
+          <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>Extra space.</b> Windows Update leftovers (DISM and the update download folder), <code>Windows.old</code>, the hibernation file, developer caches (npm, pip, Gradle, Yarn, pnpm, Godot), the Delivery Optimization cache, crash dumps and error reports, GPU shader caches, the thumbnail cache, and CompactOS. Each shows its size where Windows lets Purge measure it, and asks on its own. These can't be restored from the Recycle Bin.</span></li>
         </ul>
       </div>
       <div class="list">
@@ -325,7 +326,8 @@ footer .brand img{width:22px;height:22px}
         <p class="sub">Left exactly as they were.</p>
         <ul>
           <li><span class="ico no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg></span><span>Your Documents, Desktop, Downloads and Pictures folders (never scanned)</span></li>
-          <li><span class="ico no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg></span><span>The registry</span></li>
+          <li><span class="ico no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg></span><span>Registry cleaning (Purge doesn't clean the registry)</span></li>
+          <li><span class="ico no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg></span><span>Android emulators (only measured, never deleted)</span></li>
           <li><span class="ico no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg></span><span>Junctions and symlinks inside the folders it cleans (not followed)</span></li>
           <li><span class="ico no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg></span><span>Folders of Windows, drivers and common tools like Microsoft, NVIDIA, Intel, AMD, Google, Mozilla, Python, Git and JetBrains</span></li>
           <li><span class="ico no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg></span><span>USB drives, CD/DVD, card readers, network and SUBST drives</span></li>
@@ -338,7 +340,7 @@ footer .brand img{width:22px;height:22px}
     <div class="how">
       <div class="head">
         <h2 id="how-h">From download to a lighter drive</h2>
-        <p>No setup. Five steps, and the leftover scan takes about a minute.</p>
+        <p>No setup. Six steps, and the leftover scan takes about a minute.</p>
         <div class="tip"><b>Seeing "Windows protected your PC"?</b> Click <b>More info</b>, then <b>Run anyway</b>. The whole script is on GitHub if you want to read it first.</div>
       </div>
       <ol class="timeline">
@@ -346,7 +348,8 @@ footer .brand img{width:22px;height:22px}
         <li><h3>Double-click it</h3><p>Click <b>Yes</b> when Windows asks for admin rights.</p></li>
         <li><h3>Temp files on C: clear on their own</h3><p>For other drives, Purge asks before deleting old temp files or emptying the Recycle Bin. Type <kbd>Y</kbd> for yes, or just press <kbd>Enter</kbd> to keep things as they are.</p></li>
         <li><h3>Pick your leftovers</h3><p>A window opens with a list of leftover folders. Hold <kbd>Ctrl</kbd> and click only the apps you <em>know</em> you uninstalled, then press <b>OK</b>. Not sure about one? Leave it.</p></li>
-        <li><h3>Check, then empty the bin</h3><p>Purge shows what you got back on each drive, and how much more you'll get once you empty the Recycle Bin. Check that everything still works, then empty it.</p></li>
+        <li><h3>Extra space, if you want it</h3><p>Purge shows each extra item and its size, and asks. Type <kbd>Y</kbd> for yes, or press <kbd>Enter</kbd> to skip it. DISM and CompactOS can take a long time if you say yes.</p></li>
+        <li><h3>Check, then empty the bin</h3><p>Purge shows what each extra item freed, what you got back on each drive, and how much more you'll get once you empty the Recycle Bin. Check that everything still works, then empty it.</p></li>
       </ol>
     </div>
   </section>
@@ -363,6 +366,7 @@ footer .brand img{width:22px;height:22px}
         <ul class="stack">
           <li>Batch <span>asks for admin rights and launches the script</span></li>
           <li>Windows PowerShell <span>finds and cleans the folders</span></li>
+          <li>Windows' own tools <span>DISM, Disk Cleanup, powercfg and compact for the extra space step</span></li>
           <li>Microsoft.VisualBasic <span>sends picked folders to the Recycle Bin</span></li>
         </ul>
       </div>
@@ -372,8 +376,8 @@ footer .brand img{width:22px;height:22px}
         <dl class="req">
           <div><dt>Windows</dt><dd>10 or 11</dd></div>
           <div><dt>Admin</dt><dd>Yes<small>it asks when it starts</small></dd></div>
-          <div><dt>Size</dt><dd>&lt; 7 KB<small>one <code>.bat</code> file</small></dd></div>
-          <div><dt>Time</dt><dd>~1 minute<small>for the scan, more on big drives</small></dd></div>
+          <div><dt>Size</dt><dd>&lt; 30 KB<small>one <code>.bat</code> file</small></dd></div>
+          <div><dt>Time</dt><dd>~1 minute<small>for the scan; DISM and CompactOS take longer if you pick them</small></dd></div>
         </dl>
       </div>
     </div>
@@ -386,11 +390,12 @@ footer .brand img{width:22px;height:22px}
       <p>Short answers to the questions people ask before running it. Still unsure? <a href="https://github.com/Senvor/Purge/issues">Ask on GitHub</a>.</p>
     </div>
     <div class="faq">
-      <details><summary>Will it delete my personal files?</summary><p>It only deletes what you pick, plus temp files. It never scans your Documents, Desktop, Downloads or Pictures, and never touches the registry. Folders in <code>AppData</code> can hold app data like settings or game saves, so in the leftover list pick only apps you know you uninstalled.</p></details>
+      <details><summary>Will it delete my personal files?</summary><p>It only deletes what you pick, plus temp files. It never scans your Documents, Desktop, Downloads or Pictures, and doesn't clean the registry. If you say yes to removing <code>Windows.old</code>, any old files still inside it are gone too, so copy out what you need first. Folders in <code>AppData</code> can hold app data like settings or game saves, so in the leftover list pick only apps you know you uninstalled.</p></details>
       <details><summary>Can I get something back if I picked the wrong folder?</summary><p>Usually, yes. Leftover folders you pick go to the Recycle Bin, so you can restore them from there. The exception is a folder bigger than the Recycle Bin on its drive can hold (or a drive with the bin turned off): Windows would delete that one for good, so Purge asks you first, and keeping it is the default. That's also why the last step is to check everything still works before you empty the bin.</p></details>
-      <details><summary>What can't be undone?</summary><p>Temp files are deleted for good. On other drives Purge asks first, and only deletes temp files older than 7 days. Emptying another drive's Recycle Bin can't be undone either, and neither can deleting a folder that was too big for the bin. Purge asks before each of these and keeps things if you just press Enter.</p></details>
+      <details><summary>What can't be undone?</summary><p>Temp files are deleted for good. On other drives Purge asks first, and only deletes temp files older than 7 days. Emptying another drive's Recycle Bin can't be undone either, and neither can deleting a folder that was too big for the bin. Everything in the extra space step is deleted for good as well: caches and Windows Update files (Windows and your tools download or rebuild them when needed), and <code>Windows.old</code>, after which you can't go back to your previous version of Windows. Purge asks before each of these and keeps things if you just press Enter.</p></details>
+      <details><summary>Does the extra space step change any Windows settings?</summary><p>Only if you say yes. Turning off the hibernation file runs <code>powercfg -h off</code>, which also turns off Fast Startup; undo it with <code>powercfg -h on</code>. CompactOS runs <code>compact /compactos:always</code>; undo it with <code>compact /compactos:never</code>. To remove <code>Windows.old</code>, Purge uses Windows' own Disk Cleanup and sets its option for that one run, then removes it again. Clearing the Windows Update download folder stops Windows Update and BITS for a moment, then starts them again.</p></details>
       <details><summary>How does it know an app was uninstalled?</summary><p>It reads the list of installed apps Windows keeps, plus your Microsoft Store apps, and only shows folders over 50 MB whose name doesn't match anything on it (ignoring spaces, hyphens, underscores and capitals). It also skips folders that belong to Windows, drivers and common tools (like Microsoft, NVIDIA, Intel, AMD, Google, Mozilla, Python, Git and JetBrains). It can still be wrong, so pick only what you know you removed.</p></details>
-      <details><summary>Why does it need admin rights?</summary><p>To clear <code>C:\Windows\Temp</code> and to look inside <code>ProgramData</code> and <code>Program Files</code>. It asks for them itself when it starts.</p></details>
+      <details><summary>Why does it need admin rights?</summary><p>To clear <code>C:\Windows\Temp</code>, to look inside <code>ProgramData</code> and <code>Program Files</code>, and for the extra space step (DISM, Disk Cleanup, <code>powercfg</code> and <code>compact</code> all need it). It asks for them itself when it starts.</p></details>
       <details><summary>Someone else typed the admin password. Whose files get cleaned?</summary><p>The account that approves the Windows admin prompt. If you're on a standard account and another person enters an admin password, Purge runs as their account, so it cleans their Temp and <code>AppData</code> folders, not yours. If you say no on the prompt, Purge says so and changes nothing.</p></details>
       <details><summary>Why does Windows say it protected my PC?</summary><p>It's a downloaded script Windows doesn't recognise. Click <b>More info</b>, then <b>Run anyway</b>. If you'd rather check first, the full source is on GitHub.</p></details>
       <details><summary>Does it follow links into other folders?</summary><p>No. When it clears temp folders or measures folder sizes, it leaves junctions and symlinks alone instead of following them.</p></details>
@@ -472,13 +477,44 @@ footer .brand img{width:22px;height:22px}
     ["A window will open. Hold Ctrl and click the apps you KNOW you uninstalled, then press OK.","t-warn"],
     ["Moving to Recycle Bin: OldGameLauncher",""],
     ["Moving to Recycle Bin: VideoEditorTrial",""],
+    ["Step 4 of 4: extra space. Each item asks first; just press Enter to skip it.","t-step"],
+    ["[1/9] Windows Update leftovers","t-step"],
+    ["  Old versions of Windows components kept after updates. Windows works out their size while cleaning, so it isn't shown here.",""],
+    ["  Clean them up with DISM (/StartComponentCleanup)? Windows does this on its own from time to time; this runs it now. It can take a while, so leave the window open. Purge doesn't use /ResetBase. Type Y for yes, or just press Enter to skip: ",""],
+    ["  Skipped.","t-ok"],
+    ["  Windows Update download folder: nothing to clear.","t-ok"],
+    ["[2/9] Windows.old","t-step"],
+    ["  No Windows.old folder.","t-ok"],
+    ["[3/9] Hibernation file","t-step"],
+    ["  C:\\hiberfil.sys: 6.32 GB",""],
+    ["  Turn off hibernation to delete it? This also turns off Fast Startup, so starting up from a full shutdown can be a bit slower. To undo it, run 'powercfg -h on' as admin. Type Y for yes, or just press Enter to skip: ",""],
+    ["  Kept.","t-ok"],
+    ["[4/9] Developer caches","t-step"],
+    ["  npm cache: 1.21 GB",""],
+    ["    C:\\Users\\you\\AppData\\Local\\npm-cache","t-dim"],
+    ["  Clear the npm cache? It's downloaded or rebuilt again when needed. Close your editor or build tools first. Type Y for yes, or just press Enter to skip: ","","Y"],
+    ["  Android emulators (AVDs) use 8.4 GB in C:\\Users\\you\\.android\\avd. Purge doesn't delete these; remove ones you don't need in Android Studio's Device Manager.","t-step"],
+    ["[5/9] Delivery Optimization cache","t-step"],
+    ["  Nothing to clear.","t-ok"],
+    ["[6/9] Crash dumps and error reports","t-step"],
+    ["  Crash dumps and error reports: nothing to clear.","t-ok"],
+    ["[7/9] GPU shader caches","t-step"],
+    ["  GPU shader caches: nothing to clear.","t-ok"],
+    ["[8/9] Thumbnail and icon cache","t-step"],
+    ["  Thumbnail and icon cache: nothing to clear.","t-ok"],
+    ["[9/9] CompactOS (compress Windows' own files)","t-step"],
+    ["  The system is not in the Compact state because Windows has determined that it is not beneficial for this system.",""],
+    ["  Turn on CompactOS (compact /compactos:always)? It's a built-in Windows feature and safe, but it can take a long time, and slow PCs can feel a little slower afterwards. How much it saves depends on the PC. To undo it, run 'compact /compactos:never' as admin. Type Y for yes, or just press Enter to skip: ",""],
+    ["  Skipped.","t-ok"],
     ["",""],
-    ["Free space on C: now: 21.54 GB (was 18.42 GB), freed 3.12 GB.","t-ok"],
+    ["Extra space:","t-step"],
+    ["  npm cache: freed about 1.21 GB","t-ok"],
+    ["Free space on C: now: 22.75 GB (was 18.42 GB), freed 4.33 GB.","t-ok"],
     ["  About 5.64 GB more on C: once you empty the Recycle Bin.","t-step"],
     ["Free space on D: now: 99.11 GB (was 96.3 GB), freed 2.81 GB.","t-ok"],
     ["Free space on E: now: 211.34 GB (was 210.64 GB), freed 0.7 GB.","t-ok"]
   ];
-  var TOTAL=6.63, term=document.getElementById("term"), replay=document.getElementById("replay"), timers=[], run=0;
+  var TOTAL=7.84, term=document.getElementById("term"), replay=document.getElementById("replay"), timers=[], run=0;
   function span(cls,txt){var s=document.createElement("span");if(cls)s.className=cls;s.textContent=txt;return s}
   function doneLine(val){var d=document.createElement("span");d.className="t-done";d.appendChild(document.createTextNode("Done! Freed "));var b=document.createElement("b");b.textContent=val.toFixed(2)+" GB";d.appendChild(b);d.appendChild(document.createTextNode(" in total across 3 drive(s)."));return d}
   var BIN="Picked folders are in the Recycle Bin: about 5.64 GB more once you empty it. Empty it when you're sure everything still works.";
@@ -496,7 +532,7 @@ footer .brand img{width:22px;height:22px}
       (function type(){if(my!==run)return;k=Math.min(txt.length,k+step);s.firstChild&&s.firstChild.nodeType===3?s.firstChild.nodeValue=txt.slice(0,k):s.insertBefore(document.createTextNode(txt.slice(0,k)),caret);term.scrollTop=term.scrollHeight;
         if(k<txt.length)later(type,18);
         else if(l[2]){later(function(){s.insertBefore(span("t-in",l[2]),caret);later(next,500)},900)}
-        else later(next,/^Step|^Moving|^A window/.test(txt)?520:170)})();
+        else later(next,/^Step|^Moving|^A window|^\[/.test(txt)?520:170)})();
     }
     next();
   }
